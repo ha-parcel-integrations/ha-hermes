@@ -76,6 +76,7 @@ For tracking codes: Most codes are 14 digits; some carry a single leading letter
 - **Hermes account:** your Hermes account **username** and password. Note the
   username — the email address does not work as a login
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Marketplace (recommended)
@@ -90,6 +91,7 @@ Or click the button below to open it directly in the Marketplace:
 ### Manual
 
 Copy `custom_components/hermes` into your `config/custom_components/` folder and restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
