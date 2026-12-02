@@ -190,6 +190,9 @@
       "last_update": {
         "name": "Laatste succesvolle update"
       },
+      "next_update": {
+        "name": "Volgende verwachte update"
+      },
       "parcel": {
         "name": "Pakket {barcode}"
       }

@@ -137,6 +137,18 @@ different niche service — do not "fix" the integration to use it.
 - `CAPABILITIES_BY_VARIANT` carries both sources' optional fields; keep it in
   agreement with the two normalisers.
 
+## Next expected update diagnostic
+
+The per-config-entry timestamp sensor `next_update` has diagnostic entity
+category and estimates the next automatic update as the last successful
+retrieval plus the current coordinator interval. The existing `last_update`
+entity remains unchanged. An unknown estimate is distinct from a failed
+coordinator update (unavailable). `poll_paused` is true only when automatic
+polling is disabled or the coordinator has no update interval; the overnight
+quiet window is not a pause. The timestamp is an estimate, not the exact
+scheduler deadline, and consumers should allow for scheduling delays and
+backoff. Do not treat a forecast alone as proof of successful retrieval.
+
 ## Running tests
 
 ```

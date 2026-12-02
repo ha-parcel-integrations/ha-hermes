@@ -29,6 +29,9 @@
       "last_update": {
         "default": "mdi:clock-check-outline"
       },
+      "next_update": {
+        "default": "mdi:clock-outline"
+      },
       "parcel": {
         "default": "mdi:package-variant-closed"
       }
