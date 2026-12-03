@@ -171,6 +171,10 @@ windows for active parcels — read-only, no extra API calls.
 A **Refresh** button entity forces an immediate poll, without waiting for the
 next scheduled poll.
 
+### Next expected update
+
+The diagnostic **Next expected update** timestamp estimates the next automatic refresh from the last successful retrieval and the current coordinator interval, including dynamic and overnight intervals. It is unknown before the first successful retrieval or when automatic polling is suspended. The `poll_paused` attribute distinguishes intentional suspension from an unknown estimate. A failed coordinator update makes the sensor unavailable. Scheduling delays, jitter and rate-limit retries may change the actual refresh time; consumers should allow a small grace period. The existing Last successful update sensor remains unchanged.
+
 ## Parcel status reference
 
 The `status` field is the carrier-agnostic enum shared by the whole integration family:
