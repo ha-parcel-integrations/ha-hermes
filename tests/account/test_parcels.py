@@ -33,7 +33,7 @@ def test_delivered_shipment():
     assert parcel["delivered"] is True
     assert parcel["delivered_at"] == "2026-09-21T08:11:18.895Z"
     assert parcel["url"] == (
-        f"https://www.myhermes.de/empfangen/sendungsverfolgung/#{BARCODE}"
+        f"https://www.myhermes.de/empfangen/sendungsverfolgung/sendungsinformation#{BARCODE}"
     )
     assert parcel["pickup"] is False
     assert parcel["history"] is None  # opt-in, default off

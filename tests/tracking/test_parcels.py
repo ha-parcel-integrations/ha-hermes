@@ -285,7 +285,7 @@ def test_normalize_delivered_parcel():
     assert parcel["planned_from"] is None
     assert parcel["planned_to"] is None
     assert parcel["url"] == (
-        "https://www.myhermes.de/empfangen/sendungsverfolgung/#12345678901234"
+        "https://www.myhermes.de/empfangen/sendungsverfolgung/sendungsinformation#12345678901234"
     )
     assert parcel["weight"] is None
     assert parcel["dimensions"] is None

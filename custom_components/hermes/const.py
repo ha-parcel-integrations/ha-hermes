@@ -115,11 +115,10 @@ TRACKING_API_URL = (
     "https://api.my-deliveries.de/tnt/v2/shipments/search/{tracking_code}"
 )
 
-# Human-facing deep link on each parcel's ``url`` field. The consumer tracking
-# page is a client-side SPA, so the exact deep-link shape is UNVERIFIED (open:
-# issue #6); this is the search page with the code appended and may need
-# adjusting once we can watch a real lookup.
-TRACKING_URL = "https://www.myhermes.de/empfangen/sendungsverfolgung/#{tracking_code}"
+# Human-facing deep link on each parcel's ``url`` field. Only the
+# sendungsinformation view reads the code from the fragment; the search page
+# above it ignores it and shows an empty form.
+TRACKING_URL = "https://www.myhermes.de/empfangen/sendungsverfolgung/sendungsinformation#{tracking_code}"
 
 # Which source an entry reads from. Every read defaults to the tracking source:
 # entries created before the account source existed carry no such key, and that
