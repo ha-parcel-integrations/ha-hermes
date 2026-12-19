@@ -307,12 +307,13 @@ def test_capabilities_are_known_values():
         assert not (pending & CAPABILITIES_BY_VARIANT[variant])
 
 
-def test_delivery_window_is_awaiting_data_on_both_sources():
-    """The window is read on both routes but has never come back populated —
-    claiming it on the docs site would promise an always-empty field."""
-    for variant in ("Tracking", "Account"):
-        assert "delivery_window" not in CAPABILITIES_BY_VARIANT[variant]
-        assert "delivery_window" in PENDING_CAPABILITIES_BY_VARIANT[variant]
+def test_delivery_window_is_confirmed_on_tracking_only():
+    """A real parcel returned the forecast window on the keyless route (#29);
+    the account route has never returned one."""
+    assert "delivery_window" in CAPABILITIES_BY_VARIANT["Tracking"]
+    assert "delivery_window" not in PENDING_CAPABILITIES_BY_VARIANT["Tracking"]
+    assert "delivery_window" not in CAPABILITIES_BY_VARIANT["Account"]
+    assert "delivery_window" in PENDING_CAPABILITIES_BY_VARIANT["Account"]
 
 
 def test_normalize_active_parcel():
@@ -335,6 +336,26 @@ def test_normalize_reads_the_forecast_window():
 
     assert parcel["planned_from"] == "2026-07-30T10:00:00Z"
     assert parcel["planned_to"] == "2026-07-30T12:00:00Z"
+
+
+def test_normalize_reads_a_real_out_for_delivery_forecast():
+    raw = active_sample()
+    raw["forecast"] = {
+        "deliveryTimeFromUTC": "2026-12-19T09:35:00Z",
+        "deliveryTimeToUTC": "2026-12-19T11:05:00Z",
+        "forecastEnum": "ZFB_61_90",
+    }
+    raw["livetrackingOptions"] = {
+        "livetrackingAvailableLater": True,
+        "livetrackingAvailableNow": False,
+        "livetrackingCurrentlyUnavailable": False,
+        "livetrackingLaterDate": None,
+    }
+    parcel = normalize_parcel(raw)
+
+    assert parcel["status"] == ParcelStatus.OUT_FOR_DELIVERY
+    assert parcel["planned_from"] == "2026-12-19T09:35:00Z"
+    assert parcel["planned_to"] == "2026-12-19T11:05:00Z"
 
 
 def test_normalize_pickup_ready_is_a_point_estimate():

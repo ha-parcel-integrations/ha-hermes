@@ -107,7 +107,7 @@ Or set it up by hand: add the integration via **Settings → Devices & Services 
 
 On an account, `contents` is the description the sender put on the label, when the sender filled one in. A tracking code never carries it. Text you set with `hermes.update_contents` always wins, and it works for tracking-hub and account parcels alike.
 
-Parcels from a tracking code carry the sender when Hermes names one. The integration also reads the delivery window Hermes forecasts — a time span on a delivery day, or the moment a parcel becomes collectable at a PaketShop — but no parcel has been seen with one filled in yet, so expect it to stay empty until someone reports otherwise. The receiver, the PaketShop's own name and address, the weight and the dimensions are not on this route, so those fields stay empty.
+Parcels from a tracking code carry the sender when Hermes names one. The integration also reads the delivery window Hermes forecasts — a time span on a delivery day, or the moment a parcel becomes collectable at a PaketShop. Hermes usually fills it in once the parcel is out for delivery. The receiver, the PaketShop's own name and address, the weight and the dimensions are not on this route, so those fields stay empty.
 
 Parcels from an account carry the sender (the shop or person who sent it), the receiver's first name when Hermes provides it, and — for a parcel routed to a PaketShop — that shop's name and address as the pickup point. Hermes does not report a weight, dimensions or an expected delivery window for account parcels, so those fields stay empty.
 

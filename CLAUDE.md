@@ -59,12 +59,10 @@ different niche service — do not "fix" the integration to use it.
   estimate for a parcel on its way to a shop, so it fills `planned_from` alone
   (and, like every window, is emptied once the parcel is at the shop).
   `staticForecast` is ignored on purpose: it is a bucket
-  (`PARCELSHOP_1_2_DAYS`), not a timestamp. **No real parcel has been seen with
-  a populated `forecast` yet** — the field names come from the carrier's own
-  `tnt-bundle-v2.js`, so the window may still be dead code in practice, and
-  `delivery_window` is declared **pending** for both sources rather than
-  claimed. Move it into `CAPABILITIES_BY_VARIANT` the day a real parcel returns
-  one, not before.
+  (`PARCELSHOP_1_2_DAYS`), not a timestamp. The delivery window was confirmed on
+  a real out-for-delivery parcel (#29, alongside `forecastEnum`), so
+  `delivery_window` is claimed for tracking; it stays **pending** for the
+  account source. `pickupReadyFromUTC` is still unseen on a real parcel.
   `_KNOWN_PAYLOAD_KEYS` lists every other top-level field a real 200 carries
   with the reason it is *not* published — chatbot/customer-service context
   (`ablt`, `latestRelatedBarcode`, `n1*`), a website feature

@@ -48,29 +48,25 @@ KNOWN_CAPABILITIES = frozenset(
 # the comparison table on the docs site. Keep in lockstep with the matching
 # normaliser (tracking/parcels.py, account/parcels.py): everything not listed
 # here comes back as a literal None there. Neither source exposes weight or
-# dimensions, and neither has a confirmed delivery window; the keyless route
-# has no pickup point, while the account route names the PaketShop a parcel
-# went to.
+# dimensions. The keyless route has a delivery window but no pickup point,
+# while the account route names the PaketShop a parcel went to.
 CAPABILITIES_BY_VARIANT = {
-    "Tracking": frozenset({"url", "history"}),
+    "Tracking": frozenset({"delivery_window", "url", "history"}),
     "Account": frozenset({"pickup_point", "url", "history", "contents"}),
 }
 
 # Fields not confirmed yet — the docs site shows them as "awaiting data".
 # Move a field into the declaration above once a real parcel shows it.
 #
-# Both sources read a delivery window and neither has ever returned one. On the
-# keyless route the field names are the carrier's own (`forecast`, read off its
-# tracking widget), but every parcel so far carried an empty block; on the
-# account route `bookedEdl.deliveryDate` is a requested day, not a forecast.
-# Claiming the capability while populating neither field is the misreport this
-# split exists to prevent.
+# The keyless route's `forecast` window was confirmed on a real out-for-delivery
+# parcel (ha-hermes#29). The account route has never returned one:
+# `bookedEdl.deliveryDate` is a requested day, not a forecast.
 #
 # Neither source has shown a parcel routed to a pickup point that was still on
 # its way (tracking) or a PaketShop parcel before arrival (account), so the
 # `en_route_to_pickup_point` sensor reads 0 until one does.
 PENDING_CAPABILITIES_BY_VARIANT = {
-    "Tracking": frozenset({"delivery_window"}),
+    "Tracking": frozenset(),
     "Account": frozenset({"delivery_window"}),
 }
 CAPABILITIES = CAPABILITIES_BY_VARIANT["Tracking"]
