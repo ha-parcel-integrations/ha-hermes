@@ -108,11 +108,29 @@ class HermesAccountCoordinator(DataUpdateCoordinator[list[dict]]):
 
     @callback
     def async_reapply_contents(self) -> None:
-        """Re-read the contents store into the published parcels, without a poll."""
-        for parcel in [*(self.data or []), *self.delivered]:
-            code = self._parcel_codes.get(id(parcel), parcel.get("barcode") or "")
-            parcel["contents"] = self._carrier_contents.get(id(parcel))
-            self._apply_contents(parcel, code)
+        """Re-read the contents store into the published parcels, without a poll.
+
+        Publishes new dicts: Home Assistant's current states hold the old ones,
+        so changing those in place would look like no change at all.
+        """
+        codes: dict[int, str] = {}
+        carrier_contents: dict[int, str | None] = {}
+
+        def reapplied(parcels: list[dict]) -> list[dict]:
+            fresh = []
+            for parcel in parcels:
+                code = self._parcel_codes.get(id(parcel), parcel.get("barcode") or "")
+                carrier_value = self._carrier_contents.get(id(parcel))
+                copy = self._apply_contents({**parcel, "contents": carrier_value}, code)
+                codes[id(copy)] = code
+                carrier_contents[id(copy)] = carrier_value
+                fresh.append(copy)
+            return fresh
+
+        self.data = reapplied(self.data or [])
+        self.delivered = reapplied(self.delivered)
+        self._parcel_codes = codes
+        self._carrier_contents = carrier_contents
         self.async_update_listeners()
 
     async def _async_update_data(self) -> list[dict]:
