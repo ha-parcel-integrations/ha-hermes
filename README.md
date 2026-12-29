@@ -161,7 +161,7 @@ Standard HA removal applies: **Settings → Devices & Services → Hermes → �
 | `calendar.hermes_deliveries` | Read-only calendar of expected deliveries, no extra API calls |
 | `sensor.hermes_last_successful_update` | Diagnostic: when Hermes was last polled successfully |
 
-Entities of an account entry are named after the account, e.g. `sensor.hermes_<username>_incoming_parcels`.
+The entity IDs of an account entry start with `hermes_account`, e.g. `sensor.hermes_account_incoming_parcels`. With several accounts, rename the devices to tell them apart. Entities created before 2.2.1 keep their old entity IDs.
 
 A delivered parcel moves from its per-parcel sensor to the delivered sensor automatically.
 
