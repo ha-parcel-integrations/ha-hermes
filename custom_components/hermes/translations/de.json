@@ -87,13 +87,20 @@
         "data": {
           "delivered_filter_type": "Zugestellte Pakete: filtern nach",
           "delivered_filter_amount": "Zugestellte Pakete: Anzahl",
-          "include_history": "Statusverlauf einbeziehen"
+          "include_history": "Statusverlauf einbeziehen",
+          "live_tracking": "Zusteller auf der Karte verfolgen",
+          "postal_code": "Postleitzahl"
+        },
+        "data_description": {
+          "live_tracking": "Am Zustelltag das Hermes-Fahrzeug, das ein Paket bringt, auf der Karte zeigen, solange Hermes es live anzeigt (ein Device-Tracker je Paket; alle 2 Minuten aktualisiert, solange ein Fahrzeug angezeigt wird). Standardmäßig aus: Die Position des Fahrzeugs kommt in die Nähe Ihrer Adresse.",
+          "postal_code": "Die Postleitzahl, an die Ihre Pakete geliefert werden. Hermes zeigt das Fahrzeug nur damit an, daher ist sie zum Verfolgen des Zustellers erforderlich."
         }
       }
     },
     "error": {
       "invalid_tracking_code": "Das sieht nicht wie ein Hermes-Sendungscode aus.",
-      "already_tracked": "Dieses Paket wird bereits verfolgt."
+      "already_tracked": "Dieses Paket wird bereits verfolgt.",
+      "invalid_postal_code": "Geben Sie die Postleitzahl ein, an die Ihre Pakete geliefert werden."
     }
   },
   "selector": {
@@ -165,6 +172,11 @@
     "calendar": {
       "deliveries": {
         "name": "Zustellungen"
+      }
+    },
+    "device_tracker": {
+      "driver": {
+        "name": "Zusteller {barcode}"
       }
     },
     "sensor": {

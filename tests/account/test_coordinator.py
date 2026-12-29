@@ -32,7 +32,7 @@ from .payloads import (
 )
 
 
-def _coordinator(hass, shipments=None, **options):
+def _coordinator(hass, shipments=None, tracking=None, **options):
     client = AsyncMock()
     if isinstance(shipments, list) and shipments and isinstance(shipments[0], list):
         client.async_get_shipments.side_effect = shipments
@@ -47,7 +47,10 @@ def _coordinator(hass, shipments=None, **options):
         },
     )
     entry.add_to_hass(hass)
-    return HermesAccountCoordinator(hass, client, entry), client
+    if tracking is None:
+        tracking = AsyncMock()
+        tracking.async_get_parcel.return_value = None
+    return HermesAccountCoordinator(hass, client, tracking, entry), client
 
 
 async def test_empty_inbox_stays_available_and_keeps_polling(hass):

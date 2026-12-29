@@ -63,7 +63,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: HermesConfigEntry) -> bo
             refresh_token=entry.data.get(CONF_REFRESH_TOKEN),
             token_callback=async_store_tokens,
         )
-        coordinator = HermesAccountCoordinator(hass, client, entry)
+        coordinator = HermesAccountCoordinator(
+            hass, client, HermesApiClient(async_get_clientsession(hass)), entry
+        )
     else:
         # No auth: Hermes tracking is public, so the HA-managed session is
         # fine. Entries created before the account source existed carry no

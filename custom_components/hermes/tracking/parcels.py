@@ -59,12 +59,12 @@ _unmapped_statuses_logged: set[str] = set()
 #   another shipment, so publishing it as ``barcode`` would mislabel the parcel.
 # * ``address`` — on this keyless route it carries ``addressType`` alone. Its
 #   receiver name, street, PaketShop opening hours and live-tracking sub-block
-#   only arrive on the widget's postcode-protected path, which we do not call,
-#   so there is still no ``receiver`` or ``pickup_point`` here (issue #3).
+#   only arrive on the widget's postcode-protected path, which is called for the
+#   driver's position alone (``live_delivery.py``), so there is still no ``receiver`` or ``pickup_point`` here (issue #3).
 # * ``bookedEdl`` — a delivery-preference booking, the same class of event as
 #   the deliberately unmapped ``EDL_BOOKED_DROPOFF`` status.
-# * ``livetrackingOptions`` — whether the courier's live map is offered. A
-#   website feature; the canonical shape has no field for it.
+# * ``livetrackingOptions`` — whether the driver's live map is offered. Read by
+#   ``live_delivery.py`` to time the position lookup; no canonical field.
 # * ``viewParameters`` — the widget's own derived view state
 #   (``collected`` / ``readyForCollection`` / ``deliveryFailedAttempt`` and
 #   their timestamps). Every one of them restates something ``parcelStatus``
@@ -253,7 +253,7 @@ def tracking_url(tracking_code: str | None) -> str | None:
     return TRACKING_URL.format(tracking_code=tracking_code)
 
 
-def _read_forecast(forecast: Any) -> tuple[str | None, str | None]:
+def read_forecast(forecast: Any) -> tuple[str | None, str | None]:
     """Return ``(planned_from, planned_to)`` from Hermes' ``forecast`` block.
 
     ``deliveryTimeFromUTC``/``deliveryTimeToUTC`` are a genuine window — the
@@ -362,6 +362,11 @@ def planned_for_status(
     return planned_from, planned_to
 
 
+def forecast_window(raw: dict) -> tuple[str | None, str | None]:
+    """Return the canonical window from a tracking response's ``forecast``."""
+    return planned_window(*read_forecast(raw.get("forecast")), zone=_BERLIN)
+
+
 def is_pickup(
     route_flag: bool | None,
     status: ParcelStatus,
@@ -433,9 +438,7 @@ def normalize_parcel(raw: dict, *, include_history: bool = False) -> dict:
         status is ParcelStatus.RETURNING and status_code in _BACK_AT_SENDER
     )
 
-    planned_from, planned_to = planned_for_status(
-        status, *planned_window(*_read_forecast(raw.get("forecast")), zone=_BERLIN)
-    )
+    planned_from, planned_to = planned_for_status(status, *forecast_window(raw))
     pickup = is_pickup(
         None,
         mapped_status,

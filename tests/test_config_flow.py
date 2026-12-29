@@ -18,8 +18,10 @@ from custom_components.hermes.const import (
     CONF_DELIVERED_FILTER_AMOUNT,
     CONF_DELIVERED_FILTER_TYPE,
     CONF_INCLUDE_HISTORY,
+    CONF_LIVE_TRACKING,
     CONF_PARCELS,
     CONF_PASSWORD,
+    CONF_POSTAL_CODE,
     CONF_SOURCE,
     CONF_TRACKING_CODE,
     CONF_USERNAME,
@@ -290,7 +292,34 @@ async def test_options_settings_preserve_parcel_list(hass):
             CONF_DELIVERED_FILTER_TYPE: "days",
             CONF_DELIVERED_FILTER_AMOUNT: 7,
             CONF_INCLUDE_HISTORY: False,
+            CONF_LIVE_TRACKING: False,
         },
     )
     assert result["type"] == "create_entry"
     assert result["data"][CONF_PARCELS] == parcels
+
+
+@pytest.mark.parametrize("postal_code", [None, "", "1", "10115\nX: y"])
+async def test_live_tracking_needs_a_postal_code(hass, postal_code):
+    """Hermes only shows the driver for the delivery postal code."""
+    entry = MockConfigEntry(domain=DOMAIN, options={CONF_PARCELS: []})
+    entry.add_to_hass(hass)
+    result = await _open_options_step(hass, entry, "settings")
+    data = {
+        CONF_DELIVERED_FILTER_TYPE: "days",
+        CONF_DELIVERED_FILTER_AMOUNT: 7,
+        CONF_INCLUDE_HISTORY: False,
+        CONF_LIVE_TRACKING: True,
+    }
+    if postal_code is not None:
+        data[CONF_POSTAL_CODE] = postal_code
+    result = await hass.config_entries.options.async_configure(result["flow_id"], data)
+    assert result["type"] == "form"
+    assert result["errors"] == {CONF_POSTAL_CODE: "invalid_postal_code"}
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {**data, CONF_POSTAL_CODE: " 10115 "}
+    )
+    assert result["type"] == "create_entry"
+    assert result["data"][CONF_LIVE_TRACKING] is True
+    assert result["data"][CONF_POSTAL_CODE] == "10115"

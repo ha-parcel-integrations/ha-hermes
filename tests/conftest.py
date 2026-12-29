@@ -5,6 +5,7 @@ import sys
 import pytest
 from pytest_homeassistant_custom_component.plugins import hass  # noqa: F401
 
+from custom_components.hermes import live_delivery
 from custom_components.hermes.account import parcels as account_parcels
 from custom_components.hermes.tracking import parcels
 
@@ -26,6 +27,8 @@ def reset_one_shot_warnings():
     parcels._unmapped_statuses_logged.clear()
     parcels._payload_shape_logged = False
     account_parcels._unmapped_statuses_logged.clear()
+    live_delivery._position_shape_logged = False
+    live_delivery._refused_logged.clear()
 
 
 if sys.platform == "win32":

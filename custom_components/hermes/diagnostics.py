@@ -32,6 +32,7 @@ TO_REDACT = {
     "pickupAddress",
     "address",
     "postalCode",
+    "postal_code",
     "zipCode",
     "city",
     "street",
@@ -78,6 +79,10 @@ async def async_get_config_entry_diagnostics(
             "delivered": len(coordinator.delivered or []),
             "skipped_from_fetch": len(coordinator.delivered_codes),
         },
+        # How many, never where: a position comes near the user's address.
+        "drivers_on_map": sum(
+            1 for driver in coordinator.live.values() if driver["position"]
+        ),
         "incoming": async_redact_data(coordinator.data or [], TO_REDACT),
         "delivered": async_redact_data(coordinator.delivered or [], TO_REDACT),
     }

@@ -39,6 +39,7 @@ from ..events import (
     snapshot_delivery_times,
     snapshot_states,
 )
+from ..live_delivery import LiveCadence, add_stops_away, async_get_drivers
 from .api import HermesApiClient, HermesApiError
 from .parcels import apply_delivered_filter, normalize_parcel, sort_parcels_by_ts
 
@@ -161,6 +162,11 @@ class HermesCoordinator(DataUpdateCoordinator[list[dict]]):
         # included: update_contents asks which entry a code belongs to.
         self.known_codes: frozenset[str] = frozenset()
         self.delivered: list[dict] = []
+        # barcode -> the driver bringing it, for each parcel out for delivery,
+        # only with the live-tracking option on. Kept out of ``raw``, events and
+        # diagnostics: the position comes near the user's address.
+        self.live: dict[str, dict] = {}
+        self._cadence = LiveCadence(entry.entry_id)
         # id(published parcel) -> the code it was requested with: the contents
         # store is keyed on the latter, and a response may carry another number
         # or none at all.
@@ -277,6 +283,9 @@ class HermesCoordinator(DataUpdateCoordinator[list[dict]]):
                 tier if tier is not None else MID_INTERVAL_MINUTES,
                 self.config_entry.entry_id,
             )
+            following = self._cadence.after_failure()
+            if following is not None and not _in_quiet_window(now):
+                self.update_interval = following
             raise
 
     async def _async_poll(self) -> list[dict]:
@@ -302,6 +311,8 @@ class HermesCoordinator(DataUpdateCoordinator[list[dict]]):
         )
 
         raws_by_code: dict[str, dict] = {}
+        # Only answers from this poll: a cached one may offer a map that ended.
+        fresh_answers: dict[str, dict] = {}
         errors = 0
         for code, result in zip(codes_to_fetch, results, strict=True):
             if isinstance(result, BaseException):
@@ -326,6 +337,7 @@ class HermesCoordinator(DataUpdateCoordinator[list[dict]]):
             result.setdefault("barcode", code)
             self._raw_cache[code] = result
             raws_by_code[code] = result
+            fresh_answers[result["barcode"]] = result
 
         # Codes skipped from the fetch above (already confirmed delivered) —
         # re-add their cached payload so the delivered sensor keeps its data
@@ -350,6 +362,15 @@ class HermesCoordinator(DataUpdateCoordinator[list[dict]]):
             (code, normalize_parcel(raw, include_history=include_history))
             for code, raw in raws_by_code.items()
         ]
+        # Before any shared state changes: async_reapply_contents can run while
+        # this waits, and must find the previous poll's state complete.
+        self.live = await async_get_drivers(
+            self._client,
+            self.config_entry.options,
+            [parcel for _, parcel in entries],
+            fresh_answers,
+        )
+        add_stops_away([parcel for _, parcel in entries], self.live)
         for code, parcel in entries:
             self._apply_contents(parcel, code)
         self._parcel_codes = {id(parcel): code for code, parcel in entries}
@@ -401,6 +422,9 @@ class HermesCoordinator(DataUpdateCoordinator[list[dict]]):
         self.update_interval = _next_update_interval(
             now, self._current_tier_minutes, self.config_entry.entry_id
         )
+        following = self._cadence.after_poll(self.live, fresh_answers)
+        if following is not None and not _in_quiet_window(now):
+            self.update_interval = following
         return normalized_active
 
     def _fire_change_events(self, parcels: list[dict]) -> None:

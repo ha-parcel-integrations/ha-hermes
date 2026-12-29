@@ -27,7 +27,12 @@ class ParcelStatus(StrEnum):
     UNKNOWN = "unknown"  # Raw status we have not mapped yet
 
 
-PLATFORMS = [Platform.BUTTON, Platform.CALENDAR, Platform.SENSOR]
+PLATFORMS = [
+    Platform.BUTTON,
+    Platform.CALENDAR,
+    Platform.DEVICE_TRACKER,
+    Platform.SENSOR,
+]
 
 # Every optional key the parcel contract defines. CAPABILITIES below must be a
 # subset of this — it exists so a typo in CAPABILITIES fails a test instead of
@@ -59,8 +64,10 @@ CAPABILITIES_BY_VARIANT = {
 # Move a field into the declaration above once a real parcel shows it.
 #
 # The keyless route's `forecast` window was confirmed on a real out-for-delivery
-# parcel (ha-hermes#29). The account route has never returned one:
-# `bookedEdl.deliveryDate` is a requested day, not a forecast.
+# parcel (ha-hermes#29). The account inbox has never returned one
+# (`bookedEdl.deliveryDate` is a requested day, not a forecast), so an account
+# parcel out for delivery gets it from the keyless route; not confirmed on a
+# real account parcel yet.
 #
 # Neither source has shown a parcel routed to a pickup point that was still on
 # its way (tracking) or a PaketShop parcel before arrival (account), so the
@@ -98,7 +105,8 @@ CAPABILITIES = CAPABILITIES_BY_VARIANT["Tracking"]
 #   for a parcel waiting in a shop). The others are accounted for and
 #   deliberately not mapped — see `_KNOWN_PAYLOAD_KEYS` in tracking/parcels.py.
 #   The receiver and the PaketShop's address live behind the widget's
-#   postcode-protected path, which we do not call (open: issue #3).
+#   postcode-protected path, which is only called for the driver's position
+#   (open: issue #3).
 # * **Rate limits / throttling:** none observed — dynamic status-driven polling
 #   (const.py's HOT_/MID_INTERVAL_MINUTES) applies unconditionally, same as
 #   the other keyless carriers.
@@ -110,6 +118,11 @@ CAPABILITIES = CAPABILITIES_BY_VARIANT["Tracking"]
 TRACKING_API_URL = (
     "https://api.my-deliveries.de/tnt/v2/shipments/search/{tracking_code}"
 )
+
+# The widget's postcode-protected lookup (postcode in the ``X-ZipCode`` header).
+# While the live map is available its answer carries
+# ``livetracking.{currentLocation,destination,stopsRemaining}``.
+ADDRESS_API_URL = "https://api.my-deliveries.de/tnt/v2/address/{tracking_code}"
 
 # Human-facing deep link on each parcel's ``url`` field. Only the
 # sendungsinformation view reads the code from the fragment; the search page
@@ -184,6 +197,24 @@ STAGGER_MINUTES = 7
 # carriers that need a second call per parcel the cost is real.
 CONF_INCLUDE_HISTORY = "include_history"
 DEFAULT_INCLUDE_HISTORY = False
+
+# The driver on the map is opt-in: the position comes near the user's address.
+# Hermes only gives it out for the parcel's delivery postal code.
+CONF_LIVE_TRACKING = "live_tracking"
+DEFAULT_LIVE_TRACKING = False
+CONF_POSTAL_CODE = "postal_code"
+
+# Cadence while a driver is on the map.
+LIVE_INTERVAL_MINUTES = 2
+# Cadence once Hermes announces the live map: it can open only minutes before
+# the delivery, which the hot tier would miss.
+LIVE_EXPECTED_INTERVAL_MINUTES = 5
+# Polls in a row without an answer that keep the announced cadence, so one
+# failed request does not skip the rest of a map that is open for minutes.
+LIVE_RETRIES = 3
+# Per-install offset on both live intervals, in seconds (0..N-1): spreads the
+# polls without stretching a short interval by whole minutes.
+LIVE_STAGGER_SECONDS = 60
 
 # Cap each parcel's history to the most recent N events so the attribute stays
 # well under HA's ~16 KB state-attribute limit.

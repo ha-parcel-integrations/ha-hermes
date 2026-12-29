@@ -18,7 +18,7 @@ from typing import Any
 
 import aiohttp
 
-from ..const import TRACKING_API_URL
+from ..const import ADDRESS_API_URL, TRACKING_API_URL
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -38,6 +38,10 @@ class HermesApiError(Exception):
         """Store the status code that triggered the error."""
         super().__init__(f"Hermes API request failed: {detail}")
         self.detail = detail
+
+
+class HermesAddressRefusedError(HermesApiError):
+    """Raised when Hermes refuses a tracking code and postal code together."""
 
 
 class HermesApiClient:
@@ -91,3 +95,22 @@ class HermesApiClient:
         if not isinstance(parcel, dict):
             raise HermesApiError("unexpected array element (not a JSON object)")
         return parcel
+
+    async def async_get_address(self, tracking_code: str, postal_code: str) -> Any:
+        """Fetch the address block Hermes only shows for the delivery postal code.
+
+        Returns the body as it came: its shape is unconfirmed, so the reader
+        judges it. It holds the recipient's address: never log it. Any 4xx but a
+        429 raises :class:`HermesAddressRefusedError`.
+        """
+        url = ADDRESS_API_URL.format(tracking_code=tracking_code)
+        headers = {**_REQUEST_HEADERS, "X-ZipCode": postal_code}
+        async with self._session.get(url, headers=headers) as response:
+            if 400 <= response.status < 500 and response.status != 429:
+                raise HermesAddressRefusedError(f"HTTP {response.status}")
+            if response.status != 200:
+                raise HermesApiError(f"HTTP {response.status}")
+            try:
+                return await response.json(content_type=None)
+            except ValueError as err:
+                raise HermesApiError("unparseable address body") from err

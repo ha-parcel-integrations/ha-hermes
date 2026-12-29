@@ -87,13 +87,20 @@
         "data": {
           "delivered_filter_type": "Filteren op",
           "delivered_filter_amount": "Bezorgde pakketten: aantal",
-          "include_history": "Statusgeschiedenis toevoegen"
+          "include_history": "Statusgeschiedenis toevoegen",
+          "live_tracking": "De bezorger op de kaart volgen",
+          "postal_code": "Postcode"
+        },
+        "data_description": {
+          "live_tracking": "Toon op de bezorgdag de Hermes-bus die elk pakket brengt op de kaart zolang Hermes hem live toont (één device tracker per pakket; elke 2 minuten gecontroleerd zolang er een bus wordt getoond). Standaard uit: de positie van de bus komt in de buurt van je adres.",
+          "postal_code": "De postcode waar je pakketten worden bezorgd. Hermes toont de bus alleen daarmee, dus die is nodig om de bezorger te volgen."
         }
       }
     },
     "error": {
       "invalid_tracking_code": "Dit lijkt geen Hermes-trackingcode.",
-      "already_tracked": "Dit pakket wordt al gevolgd."
+      "already_tracked": "Dit pakket wordt al gevolgd.",
+      "invalid_postal_code": "Vul de postcode in waar je pakketten worden bezorgd."
     }
   },
   "selector": {
@@ -165,6 +172,11 @@
     "calendar": {
       "deliveries": {
         "name": "Bezorgingen"
+      }
+    },
+    "device_tracker": {
+      "driver": {
+        "name": "Bezorger {barcode}"
       }
     },
     "sensor": {

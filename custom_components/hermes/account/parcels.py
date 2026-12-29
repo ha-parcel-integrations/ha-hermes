@@ -116,9 +116,9 @@ def normalize_account_parcel(raw: dict, *, include_history: bool = False) -> dic
       inferred from the status.
     * ``address`` is the receiver. The response has no sender;
       ``atg.companyName`` is the delivery partner, so ``sender`` stays ``None``.
-    * ``planned_from``, ``planned_to``, ``pickup_point``, ``weight`` and
-      ``dimensions`` are always ``None``: nothing in the list response proves
-      them.
+    * ``planned_from``, ``planned_to``, ``weight`` and ``dimensions`` are always
+      ``None`` here: nothing in the list response proves them. The coordinator
+      fills the window from the public tracking lookup.
     * A thin element has no ``status`` block; it reports ``unknown``.
     """
     barcode = raw.get("barcode")

@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, patch
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import entity_registry as er
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.hermes.account.client import (
@@ -190,6 +191,17 @@ async def test_options_update_applies_live_without_reload(hass):
 
 
 # --- account source ---------------------------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def _no_public_lookup():
+    """An account parcel out for delivery asks the public lookup; answer nothing."""
+    with patch(
+        "custom_components.hermes.tracking.api.HermesApiClient.async_get_parcel",
+        new=AsyncMock(return_value=None),
+    ):
+        yield
+
 
 _ACCOUNT_CLIENT = "custom_components.hermes.account.client.HermesAccountClient."
 

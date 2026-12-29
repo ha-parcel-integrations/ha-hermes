@@ -27,14 +27,17 @@ from .const import (
     CONF_DELIVERED_FILTER_AMOUNT,
     CONF_DELIVERED_FILTER_TYPE,
     CONF_INCLUDE_HISTORY,
+    CONF_LIVE_TRACKING,
     CONF_PARCELS,
     CONF_PASSWORD,
+    CONF_POSTAL_CODE,
     CONF_SOURCE,
     CONF_TRACKING_CODE,
     CONF_USERNAME,
     DEFAULT_DELIVERED_FILTER_AMOUNT,
     DEFAULT_DELIVERED_FILTER_TYPE,
     DEFAULT_INCLUDE_HISTORY,
+    DEFAULT_LIVE_TRACKING,
     DOMAIN,
     SOURCE_ACCOUNT,
     SOURCE_TRACKING,
@@ -56,6 +59,11 @@ def normalize_tracking_code(value: str) -> str:
 def valid_tracking_code(value: str) -> bool:
     """Accept every non-empty code; Hermes' real formats vary too much to gate on."""
     return bool(value)
+
+
+def valid_postal_code(value: str) -> bool:
+    """Accept any country's postal code: Hermes also delivers outside Germany."""
+    return re.fullmatch(r"[A-Z0-9][A-Z0-9 -]{2,9}", value) is not None
 
 
 def _current_parcels(entry: ConfigEntry) -> list[dict[str, str]]:
@@ -101,10 +109,8 @@ class HermesConfigFlow(ConfigFlow, domain=DOMAIN):
         id is the bare domain, as it always was, so an existing hub still
         counts as configured.
 
-        Code-only: the Paket T&T endpoint needs the tracking number alone (no
-        postcode — a third-party client sets ``requiresPostCode = false``, and
-        the optional ``X-ZipCode`` header is only for guest disambiguation). So
-        there is nothing to ask at setup.
+        Code-only: the Paket T&T endpoint needs the tracking number alone. Only
+        the opt-in live tracking needs a postcode, asked in the settings.
         """
         await self.async_set_unique_id(DOMAIN)
         self._abort_if_unique_id_configured()
@@ -266,20 +272,27 @@ class HermesOptionsFlowHandler(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Show and handle non-parcel integration settings."""
+        errors: dict[str, str] = {}
+        current = dict(self.config_entry.options)
         if user_input is not None:
-            return self.async_create_entry(
-                title="",
-                data={
-                    **self.config_entry.options,
+            postal_code = user_input.get(CONF_POSTAL_CODE, "").strip().upper()
+            live_tracking = bool(user_input[CONF_LIVE_TRACKING])
+            current.update(
+                {
                     CONF_DELIVERED_FILTER_TYPE: user_input[CONF_DELIVERED_FILTER_TYPE],
                     CONF_DELIVERED_FILTER_AMOUNT: int(
                         user_input[CONF_DELIVERED_FILTER_AMOUNT]
                     ),
                     CONF_INCLUDE_HISTORY: bool(user_input[CONF_INCLUDE_HISTORY]),
-                },
+                    CONF_LIVE_TRACKING: live_tracking,
+                    CONF_POSTAL_CODE: postal_code,
+                }
             )
+            if (live_tracking or postal_code) and not valid_postal_code(postal_code):
+                errors[CONF_POSTAL_CODE] = "invalid_postal_code"
+            else:
+                return self.async_create_entry(title="", data=current)
 
-        current = self.config_entry.options
         return self.async_show_form(
             step_id="settings",
             data_schema=vol.Schema(
@@ -313,6 +326,17 @@ class HermesOptionsFlowHandler(OptionsFlow):
                             CONF_INCLUDE_HISTORY, DEFAULT_INCLUDE_HISTORY
                         ),
                     ): selector.BooleanSelector(),
+                    vol.Required(
+                        CONF_LIVE_TRACKING,
+                        default=current.get(CONF_LIVE_TRACKING, DEFAULT_LIVE_TRACKING),
+                    ): selector.BooleanSelector(),
+                    vol.Optional(
+                        CONF_POSTAL_CODE,
+                        description={
+                            "suggested_value": current.get(CONF_POSTAL_CODE, "")
+                        },
+                    ): selector.TextSelector(),
                 }
             ),
+            errors=errors,
         )

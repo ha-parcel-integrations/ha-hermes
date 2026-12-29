@@ -6,7 +6,11 @@ from unittest.mock import AsyncMock, MagicMock
 import aiohttp
 import pytest
 
-from custom_components.hermes.tracking.api import HermesApiClient, HermesApiError
+from custom_components.hermes.tracking.api import (
+    HermesAddressRefusedError,
+    HermesApiClient,
+    HermesApiError,
+)
 
 CODE = "12345678901234"
 
@@ -92,3 +96,28 @@ async def test_get_parcel_propagates_network_error():
     client = HermesApiClient(session)
     with pytest.raises(aiohttp.ClientError):
         await client.async_get_parcel(CODE)
+
+
+async def test_get_address_sends_the_postal_code_as_a_header():
+    session = _session_returning(200, {"livetracking": {}})
+    assert await HermesApiClient(session).async_get_address(CODE, "10115") == {
+        "livetracking": {}
+    }
+    call = session.get.call_args
+    assert call[0][0].endswith(f"/tnt/v2/address/{CODE}")
+    assert call[1]["headers"]["X-ZipCode"] == "10115"
+
+
+@pytest.mark.parametrize("status", [400, 403, 404])
+async def test_get_address_tells_a_refusal_apart(status):
+    client = HermesApiClient(_session_returning(status))
+    with pytest.raises(HermesAddressRefusedError, match=f"HTTP {status}"):
+        await client.async_get_address(CODE, "10115")
+
+
+@pytest.mark.parametrize(("status", "body"), [(429, {}), (500, {}), (200, "not json")])
+async def test_get_address_raises_on_anything_else(status, body):
+    client = HermesApiClient(_session_returning(status, body))
+    with pytest.raises(HermesApiError) as caught:
+        await client.async_get_address(CODE, "10115")
+    assert not isinstance(caught.value, HermesAddressRefusedError)

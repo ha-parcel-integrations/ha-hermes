@@ -65,8 +65,8 @@ different niche service — do not "fix" the integration to use it.
   account source. `pickupReadyFromUTC` is still unseen on a real parcel.
   `_KNOWN_PAYLOAD_KEYS` lists every other top-level field a real 200 carries
   with the reason it is *not* published — chatbot/customer-service context
-  (`ablt`, `latestRelatedBarcode`, `n1*`), a website feature
-  (`livetrackingOptions`), a preference booking (`bookedEdl`), or the widget's
+  (`ablt`, `latestRelatedBarcode`, `n1*`), the live-map flag
+  (`livetrackingOptions`, read by `live_delivery.py` only), a preference booking (`bookedEdl`), or the widget's
   derived view state (`viewParameters`, which only restates `parcelStatus` and
   `parcelAttributes.delivered`). Don't wire one up without saying what it adds
   that we don't already publish, and keep the set complete: anything missing
@@ -90,8 +90,8 @@ different niche service — do not "fix" the integration to use it.
   and "Privatversand"). `pickup_point` is the shop name (`address.lastName`, no street or town) **only when
   `addressType == "PARCELSHOP"`** — that one block describes whatever the
   destination is, so reading it unconditionally would publish the receiver's own
-  name as a pickup point. `planned_from`/`planned_to`, `weight`, `dimensions`
-  stay `None`: `bookedEdl.deliveryDate` is a *requested* day (two days off on a
+  name as a pickup point. `weight` and `dimensions` stay `None`, and so do
+  `planned_from`/`planned_to` in the normaliser: `bookedEdl.deliveryDate` is a *requested* day (two days off on a
   real parcel), not a forecast. `delivered` is `metaInformation.delivered`, never
   inferred from the status. The flag decides the status, shop parcels included (it is folded in; `delivered` is then
   `status is DELIVERED`), and an explicit `false` keeps a mapped `delivered`
@@ -134,6 +134,39 @@ different niche service — do not "fix" the integration to use it.
   reach the real module (it copies names); use `tracking.parcels`.
 - `CAPABILITIES_BY_VARIANT` carries both sources' optional fields; keep it in
   agreement with the two normalisers.
+
+## Live tracking and the account's public lookup
+
+- **An account parcel `out_for_delivery` gets one public tracking lookup per
+  poll, whatever the options**: the inbox has neither the window nor the
+  live-map flag. A failed lookup keeps the last window, else every blip would
+  fire a `delivery_time_changed` event.
+- **The driver tracker is opt-in (`live_tracking`, off by default) and needs
+  `postal_code`** (one per entry). `live_delivery.py` asks for the position only
+  when *this poll's* answer has `livetrackingAvailableNow: true`, never on a
+  cached one. A failed or refused lookup never fails the poll.
+- **The position, the destination and the postal code never reach `raw`,
+  events, logs or diagnostics**: the position lives in `coordinator.live` and the
+  tracker, the postal code in the entry options. The lookup's answer is the
+  recipient's address: never log or store it. `raw.stops_away` is the only thing
+  published from it.
+- **Deliberate exception to CONVENTIONS** ("built only once a real position has
+  been seen"): the maintainer chose to build it on the shape read off the website.
+  `read_driver` therefore warns once, key names only, whenever an open map has no
+  readable position; only an explicitly empty one stays silent.
+- **Hermes counts the stops in between, the suite counts the next stop as 1**, so
+  one is added. Hermes' 31 means "more than 30" and becomes 31 with
+  `stops_away_is_minimum`.
+- **Await every lookup before touching shared state** in both coordinators:
+  `async_reapply_contents` can run during the wait and swaps `_parcel_codes`.
+- A tracker is added once a position is seen and removed when its parcel leaves
+  `live` (no longer out for delivery, or the option off), so one empty lookup
+  does not remove and re-add it.
+- Cadence (`LiveCadence`, plus an offset under a minute, never in the quiet
+  window): 2 minutes while a driver is shown; 5 while this poll's answer has
+  `livetrackingAvailableLater`, or the map is open without a position, and for
+  `LIVE_RETRIES` more polls when the requests after that fail. The
+  account uses the hot tier only with the option on; otherwise it stays at 45.
 
 ## Next expected update diagnostic
 

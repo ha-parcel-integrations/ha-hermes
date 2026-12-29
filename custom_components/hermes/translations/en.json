@@ -87,13 +87,20 @@
         "data": {
           "delivered_filter_type": "Filter by",
           "delivered_filter_amount": "Delivered parcels: amount",
-          "include_history": "Include status history"
+          "include_history": "Include status history",
+          "live_tracking": "Follow the driver on the map",
+          "postal_code": "Postal code"
+        },
+        "data_description": {
+          "live_tracking": "On the delivery day, show the Hermes van bringing each parcel on the map while Hermes shows it live (a device tracker per parcel; checked every 2 minutes while a van is shown). Off by default: the van's position comes near your address.",
+          "postal_code": "The postal code your parcels are delivered to. Hermes only shows the van with it, so it is required to follow the driver."
         }
       }
     },
     "error": {
       "invalid_tracking_code": "That does not look like a Hermes tracking code.",
-      "already_tracked": "That parcel is already being tracked."
+      "already_tracked": "That parcel is already being tracked.",
+      "invalid_postal_code": "Enter the postal code your parcels are delivered to."
     }
   },
   "selector": {
@@ -165,6 +172,11 @@
     "calendar": {
       "deliveries": {
         "name": "Deliveries"
+      }
+    },
+    "device_tracker": {
+      "driver": {
+        "name": "Driver {barcode}"
       }
     },
     "sensor": {

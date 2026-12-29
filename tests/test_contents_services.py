@@ -48,6 +48,16 @@ UNTRACKED = "55555555555555"
 STORE_KEY = f"{DOMAIN}.contents.%s"
 
 
+@pytest.fixture(autouse=True)
+def _no_public_lookup():
+    """An account parcel out for delivery asks the public lookup; answer nothing."""
+    with patch(
+        "custom_components.hermes.tracking.api.HermesApiClient.async_get_parcel",
+        new=AsyncMock(return_value=None),
+    ):
+        yield
+
+
 async def _setup(hass, codes: list[str] | None = None, unique_id: str = DOMAIN):
     entry = MockConfigEntry(
         domain=DOMAIN,

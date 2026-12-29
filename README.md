@@ -34,8 +34,7 @@ For tracking codes: Most codes are 14 digits; some carry a single leading letter
 > uses. It is not a public API: Hermes can change or withdraw it without
 > notice, and the account source would then stop working until the integration
 > is updated. It has been confirmed against one real account only. The
-> expected delivery window is **always empty** for account parcels until a real
-> parcel proves it. The **tracking code** source is unaffected.
+> **tracking code** source is unaffected.
 
 ## Contents
 
@@ -69,6 +68,7 @@ For tracking codes: Most codes are 14 digits; some carry a single leading letter
 - A `contents` field on every parcel, shown as the calendar event title: what an account parcel's sender wrote on the label, or your own text set with `hermes.update_contents`
 - Events + device triggers for no-code automations (parcel registered, status changed, delivered, delivery time changed)
 - Opt-in per-parcel status history
+- Opt-in driver tracker: the Hermes van bringing your parcel on the Home Assistant map
 - Manual refresh button and a diagnostic last-update sensor
 
 ## Requirements
@@ -109,7 +109,7 @@ On an account, `contents` is the description the sender put on the label, when t
 
 Parcels from a tracking code carry the sender when Hermes names one. The integration also reads the delivery window Hermes forecasts — a time span on a delivery day, or the moment a parcel becomes collectable at a PaketShop. Hermes usually fills it in once the parcel is out for delivery. The receiver, the PaketShop's own name and address, the weight and the dimensions are not on this route, so those fields stay empty.
 
-Parcels from an account carry the sender (the shop or person who sent it), the receiver's first name when Hermes provides it, and — for a parcel routed to a PaketShop — that shop's name and address as the pickup point. Hermes does not report a weight, dimensions or an expected delivery window for account parcels, so those fields stay empty.
+Parcels from an account carry the sender (the shop or person who sent it), the receiver's first name when Hermes provides it, and — for a parcel routed to a PaketShop — that shop's name and address as the pickup point. Once an account parcel is out for delivery, the integration also asks the public tracking page's endpoint for its expected delivery window; before that the window stays empty. This window has not been confirmed on a real account parcel yet. Hermes does not report a weight or dimensions, so those fields stay empty.
 
 ## Options
 
@@ -120,6 +120,8 @@ Open **Configure** on the integration entry:
 | Parcels | Add / remove | — | Manage the tracked tracking codes (tracking hub only). Changes apply immediately, no restart. |
 | Delivered parcels | Filter by / amount | last 7 days | How long delivered parcels stay visible on the delivered sensor. |
 | Parcel history | Include status history | off | Adds a `history` attribute per parcel with each status update. |
+| Live tracking | Follow the driver on the map | off | A `device_tracker` per parcel that shows the Hermes van on the map, see [Live driver tracking](#live-driver-tracking). |
+| Live tracking | Postal code | — | The postal code your parcels are delivered to. Required for live tracking: Hermes only shows the van with it. |
 
 ## Dynamic polling
 
@@ -133,6 +135,9 @@ adjusts its own cadence to what your tracked parcels are actually doing:
   `out_for_delivery`, starting an hour before its expected delivery time (or
   immediately if no time is known).
 - **Mid (every 45 minutes)** — any other in-progress parcel.
+- **Live (every 2 minutes)** — only with **Follow the driver on the map** on,
+  while Hermes shows the van of one of your parcels. Every 5 minutes once
+  Hermes announces that the live map is coming.
 - **Fully stopped** — nothing is tracked, or every tracked parcel has been
   delivered. Adding a parcel back (via the options dialog, the
   `hermes.track_parcel` service, or a dashboard button) resumes polling
@@ -142,7 +147,9 @@ adjusts its own cadence to what your tracked parcels are actually doing:
 
 This is not user-configurable — it is the only polling behaviour for tracking
 codes. A Hermes account polls its whole inbox in one request every 45 minutes
-and never suspends.
+and never suspends, plus one request per parcel that is out for delivery. With
+**Follow the driver on the map** on, an account also uses the hot and live
+cadence above.
 
 ## Removal
 
@@ -158,6 +165,7 @@ Standard HA removal applies: **Settings → Devices & Services → Hermes → �
 | `sensor.hermes_en_route_to_pickup_point` | Incoming parcels routed to a pickup point that have not arrived there yet |
 | `sensor.hermes_awaiting_pickup` | Incoming parcels that are ready to collect at a pickup point |
 | `sensor.hermes_delivered_parcels` | Recently delivered parcels (see the retention option) |
+| `device_tracker.hermes_driver_<code>` | Only with **Follow the driver on the map** on: the Hermes van bringing a parcel, while Hermes shows it live |
 | `calendar.hermes_deliveries` | Read-only calendar of expected deliveries, no extra API calls |
 | `sensor.hermes_last_successful_update` | Diagnostic: when Hermes was last polled successfully |
 
@@ -174,6 +182,34 @@ next scheduled poll.
 ### Next expected update
 
 The diagnostic **Next expected update** sensor estimates when the next automatic refresh is due, so a dashboard can tell current data from a stalled integration. It is unknown when polling is disabled or before the first successful poll; allow a small grace period, since the time is an estimate.
+
+### Live driver tracking
+
+Turn on **Follow the driver on the map** in the entry's settings and enter the
+postal code your parcels are delivered to. On the delivery day, once Hermes opens
+its live map for a parcel, a `device_tracker` shows the van on Home Assistant's
+map. Its attributes say which parcel it follows (`barcode`), how many stops
+remain (`stops_remaining`) and whether you are next (`next_stop`). The parcel
+sensor carries the same count as `raw.stops_away`.
+
+> **Not confirmed on a real parcel yet.** The feature is built from what the
+> myhermes.de tracking page reads. If the log says the driver's position could not
+> be found or was refused, please report it in
+> [issue #29](https://github.com/ha-parcel-integrations/ha-hermes/issues/29).
+
+- **`1` means you are the next stop**, as in the other carriers' integrations. The
+  Hermes site leaves your own stop out, so its number is one lower.
+- Hermes stops counting at "more than 30". `stops_remaining` is then 31, with
+  `stops_remaining_is_minimum` (and `raw.stops_away_is_minimum`) `true`.
+- Hermes can open the map only minutes before the delivery. The integration
+  checks every 5 minutes once Hermes announces it, so a very short live map can
+  still be missed.
+- A parcel going to another postal code gets no tracker.
+- The tracker disappears after the delivery.
+- The position is only on the tracker, never in the parcel's attributes, events,
+  logs or diagnostics. Home Assistant does record the tracker's own history;
+  [exclude it from the recorder](https://www.home-assistant.io/integrations/recorder/#configure-filter)
+  if you do not want that.
 
 ## Parcel status reference
 
