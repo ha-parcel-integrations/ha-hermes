@@ -595,6 +595,44 @@ async def test_a_failed_first_fetch_does_not_fake_a_delivery(hass):
     assert fired == []
 
 
+async def test_a_failed_fetch_does_not_forget_an_unknown_parcel(hass):
+    """Its delivery must still fire when a request failed in between."""
+    entry = _entry_with(
+        [{CONF_TRACKING_CODE: ACTIVE_CODE}, {CONF_TRACKING_CODE: DELIVERED_CODE}]
+    )
+    entry.add_to_hass(hass)
+    client = AsyncMock()
+    client.async_get_parcel.side_effect = lambda code: (
+        active_sample(code) if code == ACTIVE_CODE else delivered_sample(code)
+    )
+    answer = client.async_get_parcel.side_effect
+    step = "unknown"
+
+    async def _get(code, *args, **kwargs):
+        if code == DELIVERED_CODE and step == "unknown":
+            return None
+        if code == DELIVERED_CODE and step == "failing":
+            raise HermesApiError("HTTP 500")
+        return answer(code, *args, **kwargs)
+
+    client.async_get_parcel.side_effect = _get
+    coordinator = HermesCoordinator(hass, client, entry)
+
+    fired = []
+    for suffix in ("parcel_registered", "parcel_status_changed", "parcel_delivered"):
+        hass.bus.async_listen(f"{DOMAIN}_{suffix}", lambda e: fired.append(e))
+
+    await coordinator._async_update_data()
+    step = "failing"
+    await coordinator._async_update_data()
+    step = "delivered"
+    await coordinator._async_update_data()
+    await hass.async_block_till_done()
+
+    assert len(coordinator.delivered) == 1
+    assert [event.event_type for event in fired] == [f"{DOMAIN}_parcel_delivered"]
+
+
 async def test_no_events_for_parcel_first_seen_delivered(hass):
     """A parcel already delivered when first tracked fires nothing at all."""
     entry = _entry_with([{CONF_TRACKING_CODE: ACTIVE_CODE}])
